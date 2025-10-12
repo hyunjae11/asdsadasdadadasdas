@@ -1,175 +1,122 @@
-    #include <stdio.h>
-    #include <string.h>
-    #include <stdlib.h>
-    #include <time.h>
-    
-    #define BCOUNT 25
-    #define MAX_INPUT 100
-    #define BORROW_TIME_LIMIT 180
-    
-    typedef enum { N,O,S } Status;
-    
-    char books[BCOUNT][2][50] = {
-        {"1984","대출 가능"},{"노인과 바다","대출 가능"},{"죄와 벌","대출 가능"},{"동물농장","대출 가능"},
-        {"위대한 개츠비","대출 가능"},{"82년생 김지영","대출 가능"},{"채식주의자","대출 가능"},{"소년이 온다","대출 가능"},
-        {"마지막 팬클럽","대출 가능"},{"7년의 밤","대출 가능"},{"연금술사","대출 가능"},{"내 이름은 빨강","대출 가능"},
-        {"시간을 달리는 소녀","대출 가능"},{"클라우드 아틀라스","대출 가능"},{"모모","대출 가능"},{"셜록 홈즈 전집","대출 가능"},
-        {"해리 포터","대출 가능"},{"나미야 잡화점의 기적","대출 가능"},{"기억 전달자","대출 가능"},{"더 마션","대출 가능"},
-        {"유령생활기록부","대출 가능"},{"눈먼자들의 도시","대출 가능"},{"워렌버핏의 돈 관리법","대출 가능"},{"국어사전","대출 가능"},
-        {"SNB","대출 가능"}
-    };
-    
-    
-    //이 코드에는 이스터에그가 있습니다 찾아보는것도 괜찮습니다.
-    
-    
-    
-    time_t borrow_times[BCOUNT];
-    char member_name[50];
-    Status member_status;
-    int warning;
-    char member_code[10];
-    
-    void init_member(){
-        printf("회원 이름 입력: ");
-        fgets(member_name, sizeof(member_name), stdin);
-        member_name[strcspn(member_name,"\n")] = 0;
-        if(strlen(member_name)==0) strcpy(member_name,"SNB");
-        member_status = N;
-        warning = 0;
-        sprintf(member_code,"%d",rand()%10000);
-    }
-    
-    void show_card(){
-        printf("====== 도서증 ======\n");
-        printf("이름: %s\n",member_name);
-        printf("회원상태: %s\n", member_status==N?"정상":member_status==O?"연체":"정지");
-        printf("경고: %d\n", warning);
-        printf("코드: %s\n", member_code);
-        printf("==================\n");
-    }
-    
-    void list_books(){
-        int col = 30;
-        for(int i=0;i<BCOUNT;i++){
-            printf("%2d. 《%s》", i+1, books[i][0]);
-            int len = 3 + strlen(books[i][0]);
-            int spaces = col - len;
-            if(spaces < 1) spaces = 1;
-            for(int j=0;j<spaces;j++) printf(" ");
-            printf("상태: %s\n", books[i][1]);
+        #include <stdio.h>
+        #include <time.h>
+        #include <windows.h>
+        #include <conio.h>
+        
+        #define SPACE_DIGIT 10
+        
+        char *digits[11][5] = {
+            {" ### ", "#   #", "#   #", "#   #", " ### "}, // 0
+            {"  #  ", " ##  ", "  #  ", "  #  ", " ### "}, // 1
+            {" ### ", "#   #", "   # ", "  #  ", "#####"}, // 2
+            {" ### ", "    #", " ### ", "    #", " ### "}, // 3
+            {"#   #", "#   #", "#####", "    #", "    #"}, // 4
+            {"#####", "#    ", "#### ", "    #", "#### "}, // 5
+            {" ### ", "#    ", "#### ", "#   #", " ### "}, // 6
+            {"#####", "    #", "   # ", "  #  ", "  #  "}, // 7
+            {" ### ", "#   #", " ### ", "#   #", " ### "}, // 8
+            {" ### ", "#   #", " ####", "    #", " ### "}, // 9
+            {"     ", "     ", "     ", "     ", "     "}  // SPACE
+        };
+        
+        char *colon[5] = {
+            "     ",
+            "  #  ",
+            "     ",
+            "  #  ",
+            "     "
+        };
+        
+        void print_big_digit(int d, int line) {
+            printf("%s ", digits[d][line]);
         }
-    }
-    
-    void check_warnings(){
-        time_t now = time(NULL);
-        for(int i=0;i<BCOUNT;i++){
-            if(strcmp(books[i][1],"대출중")==0 && i!=24){
-                if(difftime(now,borrow_times[i]) >= BORROW_TIME_LIMIT){
-                    warning++;
-                    strcpy(books[i][1],"대출 가능");
-                    printf("《%s》 반납 시간이 지났습니다! 경고 %d\n", books[i][0], warning);
-                    if(warning>=3) member_status=S;
-                }
-            }
+        
+        void print_colon(int line) {
+            printf("%s ", colon[line]);
         }
-    }
-    
-    void process_books(char *input, int is_borrow){
-        if(strcmp(input,"0")==0 && !is_borrow){
-            for(int i=0;i<BCOUNT;i++){
-                if(strcmp(books[i][1],"대출중")==0){
-                    strcpy(books[i][1],"대출 가능");
-                }
-            }
-            printf("모든 책 반납 완료\n");
-            return;
+        
+        void print_blank(int line, int count) {
+            for (int i = 0; i < count; i++)
+                printf("      ");
         }
-        char *tok = strtok(input, ",");
-        while(tok){
-            int n = atoi(tok)-1;
-            if(n<0 || n>=BCOUNT){
-                printf("잘못된 번호: %s\n", tok);
-            } else if(is_borrow){
-                if(strcmp(books[n][1],"대출중")==0){
-                    printf("이미 대출중: 《%s》\n", books[n][0]);
-                } else {
-                    strcpy(books[n][1],"대출중");
-                    borrow_times[n] = time(NULL);
-                    printf("《%s》 대출 완료\n", books[n][0]);
-                    if(n==24) strcpy(member_name,"SNB");
-                }
-            } else {
-                if(strcmp(books[n][1],"대출중")!=0){
-                    printf("대출중이 아님: 《%s》\n", books[n][0]);
-                } else {
-                    strcpy(books[n][1],"대출 가능");
-                    printf("《%s》 반납 완료\n", books[n][0]);
-                }
-            }
-            tok = strtok(NULL,",");
+        
+        void gotoxy(int x, int y) {
+            COORD pos = {x, y};
+            SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), pos);
         }
-    }
-    
-    void borrow_books(){
-        if(member_status==S){printf("회원 상태가 정지되어 대출 불가\n"); return;}
-        list_books();
-        printf("\n반납기한은 3분입니다.\n대출할 책 번호 입력 (여러 권은 ,로 구분): ");
-        char input[MAX_INPUT];
-        getchar();
-        fgets(input,sizeof(input),stdin);
-        input[strcspn(input,"\n")] = 0;
-        process_books(input,1);
-    }
-    
-    void return_books(){
-        int has_borrow=0;
-        for(int i=0;i<BCOUNT;i++)
-            if(strcmp(books[i][1],"대출중")==0) has_borrow=1;
-        if(!has_borrow){printf("대출중인 책 없음\n"); return;}
-        list_books();
-        printf("반납할 책 번호 입력 (0=전부, 여러 권은 ,로 구분): ");
-        char input[MAX_INPUT];
-        getchar();
-        fgets(input,sizeof(input),stdin);
-        input[strcspn(input,"\n")]=0;
-        process_books(input,0);
-    }
-    
-    void recommend_books(){
-        int cnt=0;
-        int used[BCOUNT]={0};
-        used[24]=1;
-        printf("추천 도서 3권:\n");
-        while(cnt<3){
-            int i = rand()%BCOUNT;
-            if(!used[i]){
-                printf("《%s》\n", books[i][0]);
-                used[i]=1;
-                cnt++;
-            }
-        }
-    }
-    
-    int main(){
-        srand(time(NULL));
-        init_member();
-        int c;
-        while(1){
+        
+        int main() {
+            int mode24 = 1;
+            int show_seconds = 1;
+            int running = 1;
+            const int console_width = 80;
+        
             system("cls");
-            check_warnings();
-            printf("\n1. 대출\n2. 반납\n3. 책 목록\n4. 추천\n5. 도서증\n6. 종료\n선택: ");
-            scanf("%d",&c);
-            switch(c){
-                case 1: borrow_books(); break;
-                case 2: return_books(); break;
-                case 3: list_books(); break;
-                case 4: recommend_books(); break;
-                case 5: show_card(); break;
-                case 6: exit(0);
-                default: printf("잘못된 선택\n");
+        
+            while (running) {
+                if (_kbhit()) {
+                    int ch = _getch();
+                    if (ch == 'q' || ch == 'Q') running = 0;
+                    else if (ch == 'm' || ch == 'M') mode24 = !mode24;
+                    else if (ch == 's' || ch == 'S') show_seconds = !show_seconds;
+                }
+        
+                time_t t = time(NULL);
+                struct tm tm = *localtime(&t);
+        
+                int hour = tm.tm_hour;
+                int is_pm = 0;
+                if (!mode24) {
+                    is_pm = (hour >= 12);
+                    hour = hour % 12;
+                    if (hour == 0) hour = 12;
+                }
+        
+                int h1 = hour / 10;
+                int h2 = hour % 10;
+                if (!mode24 && h1 == 0) h1 = SPACE_DIGIT;
+        
+                int m1 = tm.tm_min / 10;
+                int m2 = tm.tm_min % 10;
+                int s1 = tm.tm_sec / 10;
+                int s2 = tm.tm_sec % 10;
+        
+                int digit_width = 6;
+                int colon_width = 6;
+        
+                int total_width = digit_width * 2 + colon_width + digit_width * 2;
+                if (show_seconds) total_width += colon_width + digit_width * 2;
+        
+                int left_padding = (console_width - total_width) / 2;
+                if (left_padding < 0) left_padding = 0;
+        
+                gotoxy(0, 0);
+                printf("단축키: M - 12시 / 24시 | S - 초 단위 표시 | Q - 나가기\n\n");
+        
+                for (int i = 0; i < 5; i++) {
+                    for (int sp = 0; sp < left_padding; sp++) printf(" ");
+                    print_big_digit(h1, i);
+                    print_big_digit(h2, i);
+                    print_colon(i);
+                    print_big_digit(m1, i);
+                    print_big_digit(m2, i);
+                    if (show_seconds) {
+                        print_colon(i);
+                        print_big_digit(s1, i);
+                        print_big_digit(s2, i);
+                    } else {
+                        print_blank(i, 3);
+                    }
+                    printf("\n");
+                }
+        
+                char datebuf[64];
+                snprintf(datebuf, sizeof(datebuf), "%04d-%02d-%02d",
+                         tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday);
+                if (!mode24) printf("\n%*s %s\n", (console_width / 2), datebuf, is_pm ? "PM" : "AM");
+                else printf("\n%*s\n", (console_width / 2), datebuf);
+        
+                Sleep(500);
             }
-            printf("\n계속하려면 엔터를 누르세요...");
-            getchar(); getchar();
+            return 0;
         }
-    }
